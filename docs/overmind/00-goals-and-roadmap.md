@@ -4,7 +4,7 @@
 > Overmind 仓库：`leonSGF/Overmind`（GitHub fork，保留上游历史）
 > 本地路径：`G:\MessiahDocs\t3code`（`origin` = Overmind，`upstream` = t3code）
 > 状态：目标拆解，尚未开始改业务代码
-> 假定：**个人/小团队自用优先**；3 台主机（2 台办公 + 1 台家用）+ 手机/任意电脑客户端
+> 假定：**个人/小团队自用优先**；3 台主机（2 台办公 Windows + 1 台家用 Windows）+ **Android 手机**；办公电脑**禁用 Tailscale**、可用 UU 远程；手机**不装 VPN**；品牌先用给定图标，不做商标检索
 
 ---
 
@@ -13,17 +13,17 @@
 1. **T3 已经完成了跨设备能力的 60–70%**：多环境连接、跨环境项目聚合、新任务自动选机器、负载均衡、手机端、后台服务、跨机链接（beta）、审批与推送（依赖 T3 Connect）。
 2. 所以 Overmind 不需要重写"同步层"。真正的增量是：**品牌自主、连接自主（不依赖 T3 的云）、设备视角的 Fleet UX、自有推送、自有发布体系**。
 3. 最大的风险不是功能，而是**"像 T3 一样跑起来"**：数据目录、更新源、遥测、深链、包名只要有一个没改，就可能与已安装的 T3 抢数据库、被 T3 的更新覆盖，或把数据发到 T3 的端点。
-4. 建议顺序：**先做隔离（数据/更新/遥测）→ 再做品牌 → 用 3 台真机验证现有能力 → 再做 Fleet 视图与推送 → 最后才碰中继**。
+4. 建议顺序：**先做隔离（数据/更新/遥测）→ 再做品牌 → 用 3 台真机验证现有能力 → 再做 Fleet 视图与推送 → 最后才做隧道固化**。
 
 预计投入（1 人，熟悉 TS/React/Effect）：
 
 | 阶段 | 内容 | 全职 | 业余 |
 | --- | --- | --- | --- |
 | M0–M1 | 仓库 + 隔离 + 品牌 MVP | 1–1.5 周 | 2–3 周 |
-| M2 | 三机验证（不写代码） | 2–3 天 | 1 周 |
+| M2 | 连接 spike + 三机验证 | 3–4 天 | 1–1.5 周 |
 | M3 | Fleet 视图 + 统一收件箱 | 1.5–2 周 | 3–4 周 |
 | M4 | 显式选设备发起 + 推送 | 1–1.5 周 | 2–3 周 |
-| M5+ | 中继/跨设备 handoff/发布 | 按需 | 按需 |
+| M5+ | 连接固化/跨设备 handoff/发布 | 按需 | 按需 |
 
 > 不熟悉 Effect 的话，读代码和改服务层的成本 ×1.5–2。
 
@@ -66,7 +66,7 @@
 - 不做"运行中的进程跨机迁移"；跨设备 handoff 放到 v2（见 §5-M6）。
 - 不重写 T3 的编排内核、Provider 适配器、工作流引擎。
 - 不追求 App Store / Google Play 上架；先 TestFlight / APK / 桌面自签名。
-- 不承诺"无 VPN 的蜂窝直连"；v1 用 Tailscale，是否做中继见 §4-D2。
+- 不依赖 Tailscale；v1 用**出站隧道**（Cloudflare Tunnel 优先），手机不装 VPN。详见 §4-D2 与 `adr/001-connectivity.md`。
 
 ---
 
@@ -74,7 +74,7 @@
 
 | 能力 | 现状与证据 | 对 Overmind 的含义 |
 | --- | --- | --- |
-| 多环境连接 | `packages/client-runtime/src/connection/registry.ts`、`catalog.ts`；路由支持直连 / LAN / Tailscale / SSH / Relay | 客户端已能同时连多台机器，不用新造连接层 |
+| 多环境连接 | `packages/client-runtime/src/connection/registry.ts`、`catalog.ts`；路由支持直连 / LAN / Tailscale / SSH / Relay | 客户端已能同时连多台机器，不用新造连接层；Tailscale 仅家用机可用 |
 | 跨环境项目聚合 | `apps/web/src/sidebarProjectGrouping.ts` 的 `EnvironmentPresence`、`projectGroupsSpanEnvironments`；`packages/client-runtime/src/state/project-grouping.ts` | 侧边栏已能按"同一仓库"合并多台机器的项目 |
 | 跨环境任务列表 | 移动端 `apps/mobile/src/features/home/homeThreadList.ts` 从各环境 shell 构建项目组，可按环境过滤 | "看到所有设备任务"已有基础，差的是设备视角与收件箱 |
 | 新任务选机器 | `apps/web/src/components/chat/useDraftEnvironmentRouting.ts`：自动负载均衡或手动切换，切机时可自动开 scratch 项目 | "发起执行到指定设备"已有内核，差的是显式、可见的 UI |
@@ -97,7 +97,7 @@
 | --- | --- | --- | --- | --- | --- |
 | G1 | 品牌 | 全部是 T3 Code / `com.t3tools.t3code` / `t3code://` | Overmind 名称、图标、包名、深链、CLI、安装器、官网文案 | L | P0 |
 | G2 | 运行隔离 | 默认数据目录 `~/.t3`（`os-jank.ts:279`）；更新源指向 T3 releases；遥测指向 T3 | 独立 home、独立更新源、独立遥测/关闭遥测 | S（但必须最先做） | P0 |
-| G3 | 连接自主 | T3 Connect 是 T3 的托管服务（免费 3 台，付费 10/100） | v1 Tailscale/LAN/SSH；v2 可选自有中继 | M–L | P1 |
+| G3 | 连接自主 | T3 Connect 是 T3 的托管服务（免费 3 台，付费 10/100） | 每台主机一条出站隧道（Cloudflare Tunnel / frp），手机不装 VPN | M | P0 |
 | G4 | 设备态势 | Environments 是"连接配置"视角 | Fleet 首页：在线、版本、CPU/内存、Provider 就绪、运行/待处理计数 | M | P1 |
 | G5 | 统一收件箱 | 线程列表按项目分组；审批分散在会话内 | 跨设备"待我处理"聚合：审批、提问、失败、完成、提及 | M | P1 |
 | G6 | 显式选设备 | 草稿可自动/手动选机器，但入口隐蔽 | 新建任务第一步"在哪台设备跑"，含项目/Provider 可用性矩阵 | S–M | P1 |
@@ -121,19 +121,19 @@
 - **代价**：会落后于上游；需要每月一次"上游变更扫描"（release notes + 安全公告）。
 - **替代**：薄品牌层 + 尽量少改上游文件（见 D6），可降低未来 merge 成本。
 
-### D2. 连接：v1 用 Tailscale，不碰中继
+### D2. 连接：出站隧道优先，不再假设 Tailscale
 
-- **决策**：三台主机都加入同一 tailnet；客户端走 LAN/Tailscale 直连；手机装 Tailscale。v1 不部署自有 relay。
-- **理由**：零基础设施、端到端加密、无公网暴露；T3 已支持 Tailscale HTTPS 与自动学习路由。
-- **代价**：手机在蜂窝网络需要开 Tailscale VPN；公司电脑可能受 IT 政策限制。
-- **触发升级**：如果"手机不装 VPN 也能用"成为硬需求，再启动 M5（fork `infra/relay`，Cloudflare + Clerk + Postgres）。
-- **明确不做**：继续使用 T3 的托管 T3 Connect（身份、配额、ToS 都不属于我们）。
+- **决策**：每台主机通过**出站隧道**暴露一个 HTTPS/WSS 端点；手机不装 VPN。首选 Cloudflare Tunnel（命名隧道 + 自有域名），备选 VPS + frp；UU 远程端口映射只作演示/应急。
+- **理由**：办公电脑禁 Tailscale；UU 端口映射受限于 Windows 主控、仅 TCP、依赖活跃连接/面板，不能承载 7×24。Cloudflare Tunnel 出站即可、无需公网入站、原生支持 WebSocket。
+- **代价**：需要一个域名与 Cloudflare 账号；办公网可能封 `cloudflared`；必须先在办公机做真机 spike。
+- **触发条件**：M2a 先测 A；A 不通再上 B；C 不进入产品路径。
+- **明确不做**：继续使用 T3 的托管 T3 Connect；不把 UU 远程桌面当作数据面。
 
 ### D3. 推送：每环境直发 Expo Push，不依赖 relay
 
 - **决策**：手机把 Expo push token 注册到每台已配对主机；主机在 run 完成/失败/待审批时直接调用 Expo Push API；深链 `overmind://thread/<env>/<thread>`。
 - **理由**：T3 的推送依赖 relay 是因为它要跨环境聚合；我们有 3 台固定主机，完全可以各自发送。省掉一整套云服务。
-- **代价**：token 要注册到 3 个环境；环境撤销时要同步失效；iOS 需要自己的 APNs key，Android 需要 FCM。
+- **代价**：token 要注册到 3 个环境；环境撤销时要同步失效；v1 只做 Android，需要 FCM + `google-services.json`。
 - **替代**：以后有 relay 时，改为 relay 统一发送（手机只注册一次）。
 
 ### D4. Fleet 聚合：客户端侧，先不做 Hub
@@ -157,12 +157,11 @@
 - **理由**：33 个包、上千处 import 的全量重命名对用户零价值，却会制造巨大 diff 与上游冲突。
 - **代价**：代码里仍有 "t3" 字样；对 fork 可接受，但发布前要做一次"用户可见字符串"扫描。
 
-### D7. 移动端：自有 Expo 项目，先内部分发
+### D7. 移动端：Android 优先，自有 Expo 项目
 
-- **决策**：新建 Overmind 的 Expo 项目与 bundle ID（如 `com.overmind.app`），先 TestFlight / APK；推送用自有 APNs/FCM；暂不上架。
-- **理由**：上架需要隐私政策、审核、账号体系；个人使用没必要。
-- **代价**：iOS 需要 Apple Developer 账号；Android 需要 FCM 项目。
-
+- **决策**：v1 只做 Android；新建 Overmind 的 Expo 项目与 bundle ID（如 `com.overmind.app`），先 APK/内部分发；推送用 FCM。
+- **理由**：当前只需要 Android；跳过 iOS 可省掉 Apple Developer、APNs、TestFlight 与审核。
+- **代价**：iOS 以后要补；Android 需要 FCM 项目与 `google-services.json`。
 ### D8. 上游贡献：Fleet 功能放独立模块
 
 - **决策**：新功能放 `packages/fleet-*`、`apps/*/src/fleet/`，尽量不改 `Orchestrator`/`EventSink`/`contracts` 的核心文件；必须改契约时新增文件而非改旧文件。
@@ -201,6 +200,7 @@
 
 **M1b 品牌（2–3 天）**
 - 品牌配置集中到一处（扩展 `scripts/lib/brand-assets.ts`，新增 `packages/shared/src/brand.ts`）：产品名、短名、域名、支持邮箱、颜色、图标路径。
+- 图标源与生成脚本已就绪：`assets/overmind/`（1024/512/192/180/32/16、透明前景、单色、通知图标、ICO）、`scripts/overmind/generate-icons.ps1`。
 - Web：`index.html`、manifest、favicon、登录/欢迎页、关于页。
 - Desktop：`productName`、`appId`（`build-desktop-artifact.ts` 的 `DESKTOP_APP_ID`）、安装器名、托盘/菜单、深链 scheme。
 - Mobile：`app.config.ts` 的 name/slug/scheme/bundle ID/图标/启动图/通知图标。
@@ -213,11 +213,19 @@
 - 安装包/标题/通知/图标/深链全部为 Overmind；UI 中无 "T3 Code"。
 - `overmind --version` 可用；`t3` 不再被误用。
 
-### M2 — 三机验证（2–3 天，不写业务代码）
+### M2 — 连接 spike + 三机验证（3–4 天，基本不写业务代码）
 
-**目标**：在写 Fleet 之前，用**官方 T3**（或刚隔离好的 Overmind）验证现有能力在真实拓扑下够不够。
+**目标**：先证明"手机不装 VPN 能到达办公电脑"，再验证 T3 现有能力。
 
-- 两台办公电脑 + 一台家用电脑，全部装后台服务；加入同一 tailnet。
+**M2a 连接 spike（半天–1 天，必须在办公电脑上做）**
+- [ ] 办公电脑起一个本地 HTTP 服务（如 8080）
+- [ ] `cloudflared tunnel --url http://127.0.0.1:8080`，手机用蜂窝网络打开
+- [ ] 测 WebSocket 30 分钟不断
+- [ ] 通过 → 用域名做命名隧道；失败 → 试 VPS + frp
+- [ ] 结果写进 `docs/overmind/m2-validation.md`（标准见 `adr/001-connectivity.md`）
+
+**M2b 三机验证**
+- 两台办公电脑 + 一台家用电脑，全部装后台服务；办公机走隧道地址，家用机走 LAN/隧道。
 - 手机装官方 T3，配对三台；逐项验证：
   - [ ] 三台同时在线，手机能切换
   - [ ] 跨环境项目是否合并、线程是否都能看到
@@ -228,7 +236,7 @@
   - [ ] 设备撤销、session 过期
 - 产出：`docs/overmind/m2-validation.md`（截图 + 结论 + 差距）。
 
-**验收**：明确"哪些不用做、哪些必须做"，避免重复实现已有功能。
+**验收**：连接 spike 通过；明确"哪些不用做、哪些必须做"，避免重复实现已有功能。
 
 **注意**：验证用官方 App 时不要与 Overmind 混用同一数据目录；验证完卸载/停用。
 
@@ -263,14 +271,14 @@
 
 **验收**：S4/S5/S6；锁屏推送 5 秒内到达；点开进对线程。
 
-### M5 — 连接产品化（可选，1–2 周）
+### M5 — 连接固化（0.5–1 周，替代原"中继"）
 
-**触发条件**：必须"手机不装 VPN"或 Tailscale 在公司不可用。
+**触发条件**：M2a 的 quick tunnel 通过，需要稳定子域名/开机自启。
 
-- 方案 A：fork `infra/relay`（Cloudflare Workers + Durable Objects + PlanetScale Postgres + Clerk），部署到自有域名，改品牌与设备审批。
-- 方案 B：自建轻量隧道（VPS + frp/WireGuard + 自有 TLS），成本更低但要自己运维。
-- 验收：蜂窝网络下无 VPN 可用；relay 仍不在数据面；设备审批/撤销可用。
-
+- 命名隧道（Cloudflare）或 frp 服务化；每台主机一个稳定 hostname。
+- 隧道只暴露 Overmind 端口；保留 pairing + scoped session；不引入 Clerk。
+- 手机端把 3 个 hostname 作为环境目录；断线重连、路由优先级。
+- 验收：主机重启后自动上线；手机蜂窝无 VPN 可用；没有公网入站端口。
 ### M6 — 跨设备 handoff（v2，2–4 周）
 
 **目标**：把"在 A 上跑到一半的任务"迁到 B，而不是重新开始。
@@ -307,7 +315,7 @@
 | Fleet UI（Mobile） | 新增 `apps/mobile/src/features/fleet/*`，改 `features/home/*` | 设备切换条、聚合列表 |
 | 发起路由 | `apps/web/src/components/chat/useDraftEnvironmentRouting.ts`、`useLoadBalancedEnvironment.ts` | 显式设备选择 + 可用性矩阵 |
 | 推送 | 新增 `packages/contracts/src/push.ts`、`apps/server/src/notifications/*`；移动端 `expo-notifications` | 注册/发送/深链/撤销 |
-| 中继（可选） | `infra/relay/*`、`packages/client-runtime/src/relay/*` | 自有域名 + Clerk + 设备审批 |
+| 隧道（可选） | `infra/relay/*`、`packages/client-runtime/src/relay/*` | 仅当 Cloudflare Tunnel 失败且要做自建 relay 时 |
 | Handoff（v2） | `ContextHandoffService.ts`、`CheckpointService.ts`、`ThreadForkService.ts` | 跨环境导出/导入 |
 | 发布 | `scripts/build-desktop-artifact.ts`、`.github/workflows/release*.yml`、`packaging/*` | 产物、签名、更新清单 |
 | 上游同步 | `docs/overmind/upstream.md`（待建） | 月度扫描 + cherry-pick 流程 |
@@ -333,10 +341,11 @@
 | 风险 | 影响 | 概率 | 缓解 |
 | --- | --- | --- | --- |
 | 品牌替换引发大量上游冲突 | 无法跟进安全修复 | 高 | 品牌集中配置；Fleet 独立模块；只 cherry-pick |
-| Windows 构建/原生依赖（node-pty、长路径、符号链接） | M0 卡住 | 中 | 先跑基线；必要时 WSL2；记录 setup |\n| Node 版本 | 仓库要求 26.13.1，当前是 24.14.1 | 高 | 装并存版本（fnm/便携版），不要动全局 Node |
+| Windows 构建/原生依赖（node-pty、长路径、符号链接） | M0 卡住 | 中 | 先跑基线；必要时 WSL2；记录 setup |
+| Node 版本 | 仓库要求 26.13.1，当前是 24.14.1 | 高 | 装并存版本（fnm/便携版），不要动全局 Node |
 | 手机维持 3 条 WS 连接 | 耗电/内存/重连抖动 | 中 | 实测；只订阅可见 detail；必要时做 Hub |
-| 公司电脑禁止 Tailscale/后台服务 | 方案不可用 | 中 | 提前确认 IT 政策；备选 SSH/自建隧道 |
-| 推送证书/Expo 项目配置 | 推送不可用 | 中 | 先做 Android/TestFlight 验证；保留轮询兜底 |
+| 办公网封禁 cloudflared/出站隧道 | 手机无法到达办公机 | 中–高 | M2a 先 spike；备选 VPS+frp；再不行用 UU 端口映射做 Hub（仅演示） |
+| FCM/Expo 项目配置 | Android 推送不可用 | 中 | 先做 FCM 最小验证；保留前台轮询兜底 |
 | 数据目录迁移 | 用户数据丢失/双写 | 低–中 | 硬切新目录，不自动导入；文档说明 |
 | 上游安全修复滞后 | 漏洞 | 中 | 月度扫描；关键 CVE 立即 cherry-pick |
 | "Overmind" 商标/域名冲突 | 发布受阻 | 中 | 发布前做 USPTO/EUIPO/域名检索；备选名 |
@@ -347,13 +356,16 @@
 
 ## 9. 需要你拍板的问题
 
-1. **范围**：只给自己/小团队用，还是要公开发布？——决定是否要做账号、多租户、商店、隐私政策。
-2. **手机平台**：iOS、Android，还是都要？——决定推送与分发工作量。
-3. **公司电脑**：能否安装 Tailscale 和常驻后台服务？——决定 D2 是否成立。
-4. **蜂窝网络**：手机不装 VPN 是否是硬需求？——决定是否启动 M5 中继。
-5. **内部命名**：`@t3tools/*` 包作用域是否保留（推荐保留）？——决定 diff 规模。
-6. **数据目录**：是否接受 `~/.overmind` 硬切、不导入旧 T3 数据（推荐）？
-7. **品牌**：Overmind 是否已确认商标/域名可用？需要我先做一轮检索吗？
+已确认：个人/小团队自用；Android；办公机可常驻但不能装 Tailscale；品牌用给定图标、不做商标检索。
+
+仍需确认：
+
+1. **域名/Cloudflare**：有一个可用域名和 Cloudflare 账号吗？没有的话，先走 quick tunnel 还是买域名？
+2. **办公网出站**：`cloudflared` 能常驻并出站 443 吗？（M2a 直接实测）
+3. **"蜂窝不装"**：是指手机不装 VPN 但要有蜂窝访问，还是 v1 只在 Wi-Fi 下用？
+4. **家用机角色**：家里电脑能否 7×24 常开，作为备用 Hub/跳板？
+5. **内部命名**：`@t3tools/*` 包作用域保留（推荐）？
+6. **数据目录**：接受 `~/.overmind` 硬切、不导入旧 T3 数据（推荐）？
 
 ---
 
@@ -362,8 +374,10 @@
 - [x] 创建 fork + 配置 `origin`/`upstream`
 - [ ] `git fetch --unshallow` 完成，`main` 跟踪 `origin/main`
 - [ ] 安装 Node 26.13.1（并存），再 `pnpm i`、`pnpm exec vp run dev:web`、跑通一个线程
-- [ ] 三台机器装官方 T3 + Tailscale，填 `m2-validation.md`
+- [ ] M2a：办公机跑 `cloudflared` quick tunnel，手机蜂窝验证 HTTP + WebSocket
+- [ ] 三台机器装官方 T3（办公机走隧道），填 `m2-validation.md`
 - [ ] 写一个"品牌字符串清单"脚本（扫描 `T3 Code`/`t3code`/`t3.codes`/`com.t3tools`/`~/.t3`）
+- [x] 图标源文件与生成脚本（`assets/overmind/`、`scripts/overmind/generate-icons.ps1`）
 - [ ] 完成 M1a 隔离（home/update/telemetry/connect）
 - [ ] 完成 M1b 品牌 MVP（web/desktop/mobile/CLI）
 - [ ] Fleet 数据层 spike：合并 3 个环境的 shell，输出只读列表
@@ -399,4 +413,8 @@ vp run typecheck
 - `docs/user/mobile-notifications.md`（推送现状）
 - `docs/user/background-service.md`（主机常驻）
 - `docs/user/portable-handoffs.md`（跨 Provider 上下文交接）
+
+
+
+
 
