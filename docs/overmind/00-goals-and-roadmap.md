@@ -185,7 +185,8 @@
 - [x] `git fetch --unshallow` 完成，`main` 跟踪 `origin/main`
 - [x] Node 26.13.1 便携版（`G:\MessiahDocs\tools\node-v26.13.1-win-x64`）+ pnpm 12.14；`pnpm i` 通过
 - [x] `pnpm exec vp run dev` 基线通过（server 13773 / web 5733）；尚未跑通真实 provider 线程
-- [ ] 记录 Windows 构建坑（node-pty 预编译通过；resource monitor 因无 Rust 跳过）\n- [ ] dev home 移到仓库外（`.dev-home` 在仓库内会禁用"无项目线程"）
+- [ ] 记录 Windows 构建坑（node-pty 预编译通过；resource monitor 因无 Rust 跳过）
+- [ ] dev home 移到仓库外（`.dev-home` 在仓库内会禁用"无项目线程"）
 
 **验收**：本机能启动 server + web + desktop（至少 web），能创建一个线程并收到流式输出。
 
