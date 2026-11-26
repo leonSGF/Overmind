@@ -53,8 +53,37 @@ Overmind 的客户端（手机/另一台电脑）必须能通过 HTTPS/WSS 到�
 - 如果 A 通过，D2 从"Tailscale"改为"Cloudflare Tunnel"；M5 中继工作取消。
 - 如果 A/B 都失败，产品退化为"各站点 LAN + UU 远程桌面"，Fleet 只能在同一 LAN 内成立，需要重新评估目标。
 
+## 附录：Cloudflare 是什么（给非网络背景）
+
+Cloudflare 本身是一家 CDN / DNS / 安全公司；这里只用它的 **Cloudflare Tunnel** 产品，不用 CDN、不用 WAF。
+
+传统做法要让手机访问办公电脑，需要：公网 IP + 路由器端口映射 + 防火墙放行。办公网通常没有公网 IP，也不允许入站，所以走不通。
+
+Cloudflare Tunnel 的做法：
+
+```
+手机/浏览器  ──HTTPS──▶  Cloudflare 边缘  ◀──出站长连接──  cloudflared（办公电脑）
+                                                              │
+                                                              ▼
+                                                    127.0.0.1:<Overmind 端口>
+```
+
+1. 办公电脑运行 `cloudflared`，主动向 Cloudflare 建立一条出站长连接（不需要开入站端口）。
+2. Cloudflare 给你一个 HTTPS 域名，例如 `https://office1.example.com`。
+3. 手机访问这个域名，Cloudflare 把请求从已建立的隧道转发到办公电脑的 `127.0.0.1:<端口>`。
+
+关键点：
+
+- **不是 VPN**：手机不装任何客户端，走普通 HTTPS/WSS；办公电脑也不需要公网 IP。
+- **出站即可**：只要能出站 443/QUIC 就能建立；是否被公司策略拦截，要真机测。
+- **需要域名**：命名隧道要把域名接入 Cloudflare（改 NS 或托管子域）；`quick tunnel` 用 `trycloudflare.com` 随机域名，不需要账号/域名，只适合 spike。
+- **认证仍归 Overmind**：隧道只做传输，pairing + scoped session 仍然是认证层；TLS 在 Cloudflare 边缘终止（个人使用可接受，后续可加 Access/mTLS）。
+- **费用**：Tunnel 免费；主要成本是域名年费；不需要 VPS。
+
+替代方案 frp 是"自己在 VPS 上搭一个中转"，控制更强，但要买 VPS、配证书、自己运维。
+
 ## 待确认
 
-- 是否有一个可用的域名/Cloudflare 账号？
+- 域名在哪个注册商/DNS？是否已接入 Cloudflare？是否接受用子域专门做隧道？
 - 办公网是否允许 `cloudflared` 常驻并出站 443？
-- 手机"暂定不装"是指不装 VPN，还是暂不需要蜂窝访问？
+- 内网验证是否先按"办公室 2 台 + 手机同 Wi-Fi；家里单独"执行？

@@ -20,7 +20,7 @@
 | 阶段 | 内容 | 全职 | 业余 |
 | --- | --- | --- | --- |
 | M0–M1 | 仓库 + 隔离 + 品牌 MVP | 1–1.5 周 | 2–3 周 |
-| M2 | 连接 spike + 三机验证 | 3–4 天 | 1–1.5 周 |
+| M2 | 内网验证 + 隧道 spike | 3–4 天 | 1–1.5 周 |
 | M3 | Fleet 视图 + 统一收件箱 | 1.5–2 周 | 3–4 周 |
 | M4 | 显式选设备发起 + 推送 | 1–1.5 周 | 2–3 周 |
 | M5+ | 连接固化/跨设备 handoff/发布 | 按需 | 按需 |
@@ -123,10 +123,10 @@
 
 ### D2. 连接：出站隧道优先，不再假设 Tailscale
 
-- **决策**：每台主机通过**出站隧道**暴露一个 HTTPS/WSS 端点；手机不装 VPN。首选 Cloudflare Tunnel（命名隧道 + 自有域名），备选 VPS + frp；UU 远程端口映射只作演示/应急。
+- **决策**：分两步。**P0 先在内网验证**（办公室 2 台 + 手机同 Wi-Fi，直连配对，不装隧道）；**P1 再做 Cloudflare Tunnel**（命名隧道 + 自有域名）让手机蜂窝可用；备选 VPS + frp；UU 端口映射只作演示/应急。家用机 7×24，可做 Hub 备选。
 - **理由**：办公电脑禁 Tailscale；UU 端口映射受限于 Windows 主控、仅 TCP、依赖活跃连接/面板，不能承载 7×24。Cloudflare Tunnel 出站即可、无需公网入站、原生支持 WebSocket。
 - **代价**：需要一个域名与 Cloudflare 账号；办公网可能封 `cloudflared`；必须先在办公机做真机 spike。
-- **触发条件**：M2a 先测 A；A 不通再上 B；C 不进入产品路径。
+- **触发条件**：M2b 先测 A；A 不通再上 B；C 不进入产品路径。
 - **明确不做**：继续使用 T3 的托管 T3 Connect；不把 UU 远程桌面当作数据面。
 
 ### D3. 推送：每环境直发 Expo Push，不依赖 relay
@@ -213,33 +213,38 @@
 - 安装包/标题/通知/图标/深链全部为 Overmind；UI 中无 "T3 Code"。
 - `overmind --version` 可用；`t3` 不再被误用。
 
-### M2 — 连接 spike + 三机验证（3–4 天，基本不写业务代码）
+### M2 — 内网验证 + 隧道 spike（3–4 天）
 
-**目标**：先证明"手机不装 VPN 能到达办公电脑"，再验证 T3 现有能力。
+**目标**：先在不依赖任何隧道的情况下验证 T3 现有能力，再证明"手机不装 VPN 能到达办公电脑"。
 
-**M2a 连接 spike（半天–1 天，必须在办公电脑上做）**
-- [ ] 办公电脑起一个本地 HTTP 服务（如 8080）
-- [ ] `cloudflared tunnel --url http://127.0.0.1:8080`，手机用蜂窝网络打开
-- [ ] 测 WebSocket 30 分钟不断
-- [ ] 通过 → 用域名做命名隧道；失败 → 试 VPS + frp
-- [ ] 结果写进 `docs/overmind/m2-validation.md`（标准见 `adr/001-connectivity.md`）
-
-**M2b 三机验证**
-- 两台办公电脑 + 一台家用电脑，全部装后台服务；办公机走隧道地址，家用机走 LAN/隧道。
-- 手机装官方 T3，配对三台；逐项验证：
-  - [ ] 三台同时在线，手机能切换
+**M2a 内网验证（先做，0.5–1 天）**
+- 办公室：2 台办公机装 server（后台服务），手机连办公室 Wi-Fi，配对两台。
+- 家里：家用机装 server，手机连家里 Wi-Fi，配对。
+- 逐项验证（同一 LAN 内）：
+  - [ ] 手机能同时连 2 台办公机并切换
   - [ ] 跨环境项目是否合并、线程是否都能看到
   - [ ] 草稿自动选机器 / 手动切机器
   - [ ] 审批、提问、终端、diff
-  - [ ] 睡眠/断网/换网络后的重连
-  - [ ] 推送（仅作行为参考，不复用其服务）
+  - [ ] 睡眠/断网/换 Wi-Fi 后的重连
   - [ ] 设备撤销、session 过期
-- 产出：`docs/overmind/m2-validation.md`（截图 + 结论 + 差距）。
+- 产出：`docs/overmind/m2-validation.md` 的 LAN 部分。
 
-**验收**：连接 spike 通过；明确"哪些不用做、哪些必须做"，避免重复实现已有功能。
+**M2b Cloudflare Tunnel spike（LAN 通过后再做，1 天）**
+- 先在家用机（有域名）：`cloudflared tunnel create` → DNS route → `cloudflared tunnel run`；手机**蜂窝**打开。
+- 办公机：先 `cloudflared tunnel --url http://127.0.0.1:<port>`（quick tunnel，不改 DNS）；若被拦截，记录错误。
+- [ ] HTTP + WebSocket 30 分钟不断
+- [ ] 主机重启后隧道能自启（命名隧道）
+- [ ] T3 pairing / scoped session 在隧道域名下正常
+- 失败 → 试 VPS + frp；再失败 → 家用 Hub + UU 端口映射（仅应急）。
+
+**M2c 跨站三机验证**
+- 三台主机同时在线（办公走隧道，家用走 LAN/隧道），手机蜂窝查看三台。
+- 复跑 M2a 的清单，补跨站场景：离线设备灰显、跨站审批、跨站发起。
+- 产出：`docs/overmind/m2-validation.md` 最终版（截图 + 结论 + 差距）。
+
+**验收**：LAN 能力清单明确；隧道 spike 通过（或明确被拦截）；知道哪些不用做、哪些必须做。
 
 **注意**：验证用官方 App 时不要与 Overmind 混用同一数据目录；验证完卸载/停用。
-
 ### M3 — Fleet 视图 + 统一收件箱（1.5–2 周）
 
 **目标**：手机/任意电脑一打开就看到"所有设备 + 所有任务 + 待我处理"。
@@ -273,7 +278,7 @@
 
 ### M5 — 连接固化（0.5–1 周，替代原"中继"）
 
-**触发条件**：M2a 的 quick tunnel 通过，需要稳定子域名/开机自启。
+**触发条件**：M2b 的 quick tunnel 通过，需要稳定子域名/开机自启。
 
 - 命名隧道（Cloudflare）或 frp 服务化；每台主机一个稳定 hostname。
 - 隧道只暴露 Overmind 端口；保留 pairing + scoped session；不引入 Clerk。
@@ -344,7 +349,7 @@
 | Windows 构建/原生依赖（node-pty、长路径、符号链接） | M0 卡住 | 中 | 先跑基线；必要时 WSL2；记录 setup |
 | Node 版本 | 仓库要求 26.13.1，当前是 24.14.1 | 高 | 装并存版本（fnm/便携版），不要动全局 Node |
 | 手机维持 3 条 WS 连接 | 耗电/内存/重连抖动 | 中 | 实测；只订阅可见 detail；必要时做 Hub |
-| 办公网封禁 cloudflared/出站隧道 | 手机无法到达办公机 | 中–高 | M2a 先 spike；备选 VPS+frp；再不行用 UU 端口映射做 Hub（仅演示） |
+| 办公网封禁 cloudflared/出站隧道 | 手机无法到达办公机 | 中–高 | M2b 先 spike；备选 VPS+frp；再不行用 UU 端口映射做 Hub（仅演示） |
 | FCM/Expo 项目配置 | Android 推送不可用 | 中 | 先做 FCM 最小验证；保留前台轮询兜底 |
 | 数据目录迁移 | 用户数据丢失/双写 | 低–中 | 硬切新目录，不自动导入；文档说明 |
 | 上游安全修复滞后 | 漏洞 | 中 | 月度扫描；关键 CVE 立即 cherry-pick |
@@ -356,16 +361,15 @@
 
 ## 9. 需要你拍板的问题
 
-已确认：个人/小团队自用；Android；办公机可常驻但不能装 Tailscale；品牌用给定图标、不做商标检索。
+已确认：个人/小团队自用；Android；手机不装 VPN 但需要蜂窝访问；办公机可常驻但不能装 Tailscale；家用机可 7×24；有域名；品牌用给定图标、不做商标检索。
 
 仍需确认：
 
-1. **域名/Cloudflare**：有一个可用域名和 Cloudflare 账号吗？没有的话，先走 quick tunnel 还是买域名？
-2. **办公网出站**：`cloudflared` 能常驻并出站 443 吗？（M2a 直接实测）
-3. **"蜂窝不装"**：是指手机不装 VPN 但要有蜂窝访问，还是 v1 只在 Wi-Fi 下用？
-4. **家用机角色**：家里电脑能否 7×24 常开，作为备用 Hub/跳板？
-5. **内部命名**：`@t3tools/*` 包作用域保留（推荐）？
-6. **数据目录**：接受 `~/.overmind` 硬切、不导入旧 T3 数据（推荐）？
+1. **域名 DNS**：域名在哪个注册商/DNS？是否已接入 Cloudflare？不想动主域名的话，能否用子域或另一个域名专门做隧道？
+2. **办公网出站**：`cloudflared` 能常驻并出站 443 吗？（M2b 直接实测）
+3. **内网验证范围**：办公室 2 台 + 手机同 Wi-Fi 先跑，家里单独跑，可以吗？
+4. **内部命名**：`@t3tools/*` 包作用域保留（推荐）？
+5. **数据目录**：接受 `~/.overmind` 硬切、不导入旧 T3 数据（推荐）？
 
 ---
 
@@ -374,8 +378,8 @@
 - [x] 创建 fork + 配置 `origin`/`upstream`
 - [ ] `git fetch --unshallow` 完成，`main` 跟踪 `origin/main`
 - [ ] 安装 Node 26.13.1（并存），再 `pnpm i`、`pnpm exec vp run dev:web`、跑通一个线程
-- [ ] M2a：办公机跑 `cloudflared` quick tunnel，手机蜂窝验证 HTTP + WebSocket
-- [ ] 三台机器装官方 T3（办公机走隧道），填 `m2-validation.md`
+- [ ] M2a：办公室 2 台 + 手机同 Wi-Fi，先做内网多环境验证，填 `m2-validation.md`
+- [ ] M2b：家用机命名隧道 + 办公机 quick tunnel，手机蜂窝验证
 - [ ] 写一个"品牌字符串清单"脚本（扫描 `T3 Code`/`t3code`/`t3.codes`/`com.t3tools`/`~/.t3`）
 - [x] 图标源文件与生成脚本（`assets/overmind/`、`scripts/overmind/generate-icons.ps1`）
 - [ ] 完成 M1a 隔离（home/update/telemetry/connect）
@@ -413,6 +417,8 @@ vp run typecheck
 - `docs/user/mobile-notifications.md`（推送现状）
 - `docs/user/background-service.md`（主机常驻）
 - `docs/user/portable-handoffs.md`（跨 Provider 上下文交接）
+
+
 
 
 
