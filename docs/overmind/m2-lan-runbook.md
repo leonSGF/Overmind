@@ -40,25 +40,38 @@ App link: t3code://pair?pairingUrl=...
 3. 发一条消息，确认流式输出、审批、diff、终端可用。
 4. 手机锁屏/切后台 5 分钟，回来确认能继续。
 
-## 4. 第二台办公机（office-2）
+## 4. 第二台办公机（GIH-D-27302 / 10.226.100.119）
 
-二选一：
+已配置完成：
 
-**A. 官方 T3（最快，用于能力验证）**
+| 项       | 值                                             |
+| -------- | ---------------------------------------------- |
+| SSH 别名 | `overmind-2`（密钥 `~/.ssh/overmind_ed25519`） |
+| 代码     | `D:\MessiahDocs\Overmind`                      |
+| Node 26  | `D:\MessiahDocs\tools\node-v26.13.1-win-x64`   |
+| 数据目录 | `D:\MessiahDocs\overmind-lan-home-2`           |
+| 端口     | `9876`（防火墙规则 `Overmind 9876`）           |
+| 环境 ID  | `320cfaa3-8251-4df2-91e2-e67fc1a6caa6`         |
 
-1. 安装官方 T3 桌面 App。
-2. Settings → Sharing & access → 打开 Network access。
-3. 生成 pairing link，手机在同一 Wi-Fi 下配对。
-4. 手机环境目录里应同时出现 office-1 与 office-2。
+启动（前台，SSH 会话内）：
 
-**B. 同一份源码（更接近最终形态，但重）**
+```powershell
+ssh overmind-2
+cd /d D:\MessiahDocs\Overmind
+D:\MessiahDocs\tools\node-v26.13.1-win-x64\node.exe apps\server\src\bin.ts serve --lan --base-dir D:\MessiahDocs\overmind-lan-home-2 --port 9876 --no-browser
+```
 
-1. 在 office-2 克隆 `leonSGF/Overmind`（或拷贝本仓库）。
-2. 安装 Node 26.13.1 + `pnpm i`。
-3. 用不同 `--base-dir`（如 `G:\MessiahDocs\overmind-lan-home-2`）和不同端口（如 `13774`）启动。
-4. 手机配对第二台。
+生成配对链接：
 
-## 5. 验证清单（LAN）
+```powershell
+D:\MessiahDocs\tools\node-v26.13.1-win-x64\node.exe apps\server\src\bin.ts pair --base-dir D:\MessiahDocs\overmind-lan-home-2 --ttl 12h --label office-2
+```
+
+已知限制：
+
+- 当前 server 跑在 SSH 会话里，SSH 断开/重启就停；尚未注册成 Windows 服务或计划任务。
+- 纯 HTTP，仅限内网；防火墙只应对可信 LAN 开放。
+- 远端没有 iOS/移动端构建需求，Android/Web 直接连。## 5. 验证清单（LAN）
 
 - [ ] 手机能同时看到 office-1 / office-2
 - [ ] 切换环境不丢失草稿
