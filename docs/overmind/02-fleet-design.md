@@ -12,6 +12,30 @@ T3 的 `client-runtime` 已经能同时维护多个 environment 连接，每个�
 
 只有在手机连接数/耗电成为问题时，才考虑加一个 Hub 环境（peer link 聚合），Fleet 的数据契约可以保持不变。
 
+## 1.5 T3 已经原生支持什么（先别重写）
+
+| 能力                   | T3 原生      | 证据/入口                                                                 | 结论       |
+| ---------------------- | ------------ | ------------------------------------------------------------------------- | ---------- |
+| 一个客户端连多台机器   | 是           | Settings → Environments；client-runtime 环境注册表                        | 不重写     |
+| 手机 Home 聚合所有环境 | 是           | Home 筛选菜单 `All environments`（`Show threads from every environment`） | 不重写     |
+| 跨环境项目合并         | 是           | 侧边栏 `EnvironmentPresence` / `projectGroupsSpanEnvironments`            | 不重写     |
+| 跨环境搜索             | 是（待实测） | Home 的 `searchEnvironmentIds` 在未选环境时为全部已连接环境               | 不重写     |
+| 草稿自动/手动选机器    | 是           | `useDraftEnvironmentRouting`                                              | 只做显式化 |
+| 负载均衡               | 是           | `load-balancing.ts`                                                       | 只做展示   |
+| 设备配置/路由          | 是           | Environments Map、Add environment、Routes                                 | 复用       |
+| 跨机链接/委派          | 是（beta）   | Linked environments / peer links                                          | 复用       |
+
+**所以 Overmind 的立项理由不能是“支持多设备”**——这部分 T3 已经做了。真正的增量只有：
+
+1. 设备视角的 Fleet 首页（在线/版本/负载/Provider/待办计数）
+2. 跨设备统一收件箱（审批/提问/失败/完成）
+3. 显式“在哪台设备跑”的发起选择（项目/Provider 可用性）
+4. 自有连接与推送（办公网不能用 Tailscale；自建服务器没有 T3 Connect 推送）
+5. 品牌与发布自主（Overmind 名称、图标、更新通道、移动端）
+6. 跨设备 handoff（v2）与 Fleet 运维（版本/重连/撤销）
+
+如果 1–3 在试用后并不痛，Overmind 可以缩成“品牌 + 连接 + 推送 + 设备徽章”的薄层，不必做完整 Fleet。
+
 ## 2. “同时看到”的两个层次
 
 ### Level 0：T3 已有，先验证
@@ -142,6 +166,14 @@ Projects...
 - 哪些动作必须切环境才能做
 
 **产出：Level 0 是否够用的结论。**
+
+**Go / No-Go（必须做）**
+
+- **A. T3 原生够用**：All environments + 项目合并 + 草稿选机器已经满足日常 → Overmind 只做薄层（品牌、连接、推送、设备徽章），**不重写 Fleet 列表**。
+- **B. 设备视角不够**：看不到哪台在线/忙、待办散落、发起选机器很隐蔽 → 做 Fleet Phase 1（设备卡片 + 收件箱 + 目标选择器）。
+- **C. 只需要多设备**：如果品牌/自主可控也不重要 → 直接用 T3，不维护 fork。这是完全合理的结论。
+
+先测，再决定；不要因为“想做 Overmind”而重写 T3 已经做好的部分。
 
 ### Phase 1（3–5 天）
 
