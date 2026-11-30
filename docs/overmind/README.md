@@ -5,6 +5,7 @@
 - [M2 验证记录（模板）](./m2-validation.md)\n- [M2a 纯内网 Runbook](./m2-lan-runbook.md)
 - [Fleet 视图设计](./02-fleet-design.md)
 - [HTTPS 访问设计](./03-https-design.md)
+- [剩余工作清单](./04-remaining-scope.md)
 
 ## 当前状态
 
