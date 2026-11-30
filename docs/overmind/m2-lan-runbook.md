@@ -71,7 +71,9 @@ D:\MessiahDocs\tools\node-v26.13.1-win-x64\node.exe apps\server\src\bin.ts pair 
 
 - 当前 server 跑在 SSH 会话里，SSH 断开/重启就停；尚未注册成 Windows 服务或计划任务。
 - 纯 HTTP，仅限内网；防火墙只应对可信 LAN 开放。
-- 远端没有 iOS/移动端构建需求，Android/Web 直接连。## 5. 验证清单（LAN）
+- 远端没有 iOS/移动端构建需求，Android/Web 直接连。
+
+## 5. 验证清单（LAN）
 
 - [ ] 手机能同时看到 office-1 / office-2
 - [ ] 切换环境不丢失草稿
@@ -86,7 +88,7 @@ D:\MessiahDocs\tools\node-v26.13.1-win-x64\node.exe apps\server\src\bin.ts pair 
 ## 6. 停止与清理
 
 - 在启动终端 `Ctrl+C`，或结束对应 node 进程。
-- 重置数据：删除 `G:\MessiahDocs\overmind-lan-home`（会清空环境 ID、项目、线程、凭据）。
+- 重置数据：删除 `G:\MessiahDocs\overmind-lan-home` 或 `D:\MessiahDocs\overmind-lan-home-2`（会清空环境 ID、项目、线程、凭据）。
 - 手机端可在 Settings → Sharing & access 撤销 session。
 
 ## 7. 已知限制（内网阶段）
