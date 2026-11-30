@@ -126,7 +126,7 @@
 
 ### D2. 连接：出站隧道优先，不再假设 Tailscale
 
-- **决策**：分两步。**P0 先在内网验证**（办公室 2 台 + 手机同 Wi-Fi，直连配对，不装隧道）；**P1 再做 Cloudflare Tunnel**（命名隧道 + 自有域名）让手机蜂窝可用；备选 VPS + frp；UU 端口映射只作演示/应急。家用机 7×24，可做 Hub 备选。
+- **决策**：分两步。**P0 先在内网验证**（办公室 2 台 + 手机同 Wi-Fi，直连配对，不装隧道）；**P1 再做 Cloudflare Tunnel**（命名隧道 + 自有域名）让手机蜂窝可用；备选 VPS + frp；UU 端口映射只作演示/应急。家用机 7×24，可做 Hub 备选。**当前只做 P0，P1 暂缓。**
 - **理由**：办公电脑禁 Tailscale；UU 端口映射受限于 Windows 主控、仅 TCP、依赖活跃连接/面板，不能承载 7×24。Cloudflare Tunnel 出站即可、无需公网入站、原生支持 WebSocket。
 - **代价**：需要一个域名与 Cloudflare 账号；办公网可能封 `cloudflared`；必须先在办公机做真机 spike。
 - **触发条件**：M2b 先测 A；A 不通再上 B；C 不进入产品路径。
@@ -238,7 +238,7 @@
   - [ ] 设备撤销、session 过期
 - 产出：`docs/overmind/m2-validation.md` 的 LAN 部分。
 
-**M2b Cloudflare Tunnel spike（LAN 通过后再做，1 天）**
+**M2b Cloudflare Tunnel spike（暂缓；M2a 通过后再做，1 天）**
 
 - 先在家用机（有域名）：`cloudflared tunnel create` → DNS route → `cloudflared tunnel run`；手机**蜂窝**打开。
 - 办公机：先 `cloudflared tunnel --url http://127.0.0.1:<port>`（quick tunnel，不改 DNS）；若被拦截，记录错误。

@@ -1,6 +1,6 @@
 # ADR 001：跨设备连接方案（公司电脑禁 Tailscale）
 
-- 状态：Proposed（待真机 spike 验证）
+- 状态：LAN 验证阶段；命名隧道（M2b）暂缓
 - 日期：2026-11-26
 - 背景约束：
   - 3 台主机：2 台办公 Windows + 1 台家用 Windows。
@@ -14,13 +14,13 @@ Overmind 的客户端（手机/另一台电脑）必须能通过 HTTPS/WSS 到�
 
 ## 候选方案
 
-| 方案 | 形态 | 手机是否需要 VPN | 稳定性 | 前置条件 | 风险 |
-| --- | --- | --- | --- | --- | --- |
-| A. Cloudflare Tunnel | 每台主机跑 `cloudflared`，出站连接到 Cloudflare，得到 `https://<name>.<domain>` | 否 | 高（命名隧道 + 自有域名） | Cloudflare 账号 + 一个域名；办公网允许出站 443/QUIC | 公司安全策略可能封禁 cloudflared；需要域名 |
-| B. VPS + frp | 一台公网 VPS 跑 `frps`，各主机 `frpc` 出站注册子域名 | 否 | 高 | VPS + 域名；办公网允许出站到 VPS | 运维成本；公司可能封非白名单 |
-| C. UU 远程端口映射 + 家用 Hub | 家用 Windows 跑 UU 主控端，把办公机端口映射到 `127.0.0.1:<port>`；家用 Overmind 作为 Hub 连接 | 否（但手机只能连 Hub） | 低–中 | UU 客户端保持连接/面板；仅 Windows 主控、仅 TCP | 不是常驻隧道；手机无法直连办公机；单点 Hub |
-| D. fork T3 Connect relay | 部署 `infra/relay`（Cloudflare + Clerk + Postgres） | 否 | 高 | Cloudflare + Clerk + 域名；工作量 L | 对 3 台设备过重 |
-| E. 仅 LAN | 各站点内直连 | 是（跨站不可用） | — | 无 | 不满足"任意设备" |
+| 方案                          | 形态                                                                                          | 手机是否需要 VPN       | 稳定性                    | 前置条件                                            | 风险                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------- | ---------------------- | ------------------------- | --------------------------------------------------- | ------------------------------------------ |
+| A. Cloudflare Tunnel          | 每台主机跑 `cloudflared`，出站连接到 Cloudflare，得到 `https://<name>.<domain>`               | 否                     | 高（命名隧道 + 自有域名） | Cloudflare 账号 + 一个域名；办公网允许出站 443/QUIC | 公司安全策略可能封禁 cloudflared；需要域名 |
+| B. VPS + frp                  | 一台公网 VPS 跑 `frps`，各主机 `frpc` 出站注册子域名                                          | 否                     | 高                        | VPS + 域名；办公网允许出站到 VPS                    | 运维成本；公司可能封非白名单               |
+| C. UU 远程端口映射 + 家用 Hub | 家用 Windows 跑 UU 主控端，把办公机端口映射到 `127.0.0.1:<port>`；家用 Overmind 作为 Hub 连接 | 否（但手机只能连 Hub） | 低–中                     | UU 客户端保持连接/面板；仅 Windows 主控、仅 TCP     | 不是常驻隧道；手机无法直连办公机；单点 Hub |
+| D. fork T3 Connect relay      | 部署 `infra/relay`（Cloudflare + Clerk + Postgres）                                           | 否                     | 高                        | Cloudflare + Clerk + 域名；工作量 L                 | 对 3 台设备过重                            |
+| E. 仅 LAN                     | 各站点内直连                                                                                  | 是（跨站不可用）       | —                         | 无                                                  | 不满足"任意设备"                           |
 
 ## 决策
 

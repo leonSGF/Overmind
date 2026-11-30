@@ -2,7 +2,7 @@
 
 - [目标与路线图](./00-goals-and-roadmap.md)
 - [ADR 001：跨设备连接方案](./adr/001-connectivity.md)
-- [M2 验证记录（模板）](./m2-validation.md)
+- [M2 验证记录（模板）](./m2-validation.md)\n- [M2a 纯内网 Runbook](./m2-lan-runbook.md)
 
 ## 当前状态
 
