@@ -36,6 +36,24 @@ T3 的 `client-runtime` 已经能同时维护多个 environment 连接，每个�
 
 如果 1–3 在试用后并不痛，Overmind 可以缩成“品牌 + 连接 + 推送 + 设备徽章”的薄层，不必做完整 Fleet。
 
+## 1.6 代码审计（2026-11-30）
+
+| 能力                  | 代码证据                                                                                                         | 结论                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Home 聚合所有环境     | `threadShell.ts` 的 `navigationThreadShellsAtom` 遍历 `enabledEnvironmentIds`，合并每个环境的线程                | 原生                        |
+| All environments 筛选 | `home-list-filter-menu.ts` 的 `All environments` / `Show threads from every environment`                         | 原生                        |
+| 跨环境搜索            | `HomeScreen.tsx` 的 `searchEnvironmentIds` 在未选环境时为全部已连接环境；`useThreadListSearchMatches` 跨环境排序 | 原生                        |
+| 新建任务选机器        | `DraftEnvironmentControl.tsx`：`on <label>` + 机器图标 + 连接状态点 + chevron；`switchEnvironment` 支持切机      | 原生                        |
+| 草稿跟随/保留         | `new-task-flow-provider.tsx` 按 `environmentId:projectId` stamp；切机时 `retargetSavedNewTaskDraft`              | 原生                        |
+| 跨环境桌面通知        | `ThreadNotificationCoordinator.tsx` 监听每个已连接环境，聚合 toast/桌面通知/角标                                 | 原生（Web/Desktop）         |
+| 行级待办状态          | `threadListV2.ts` 的 `ThreadListV2Status` 含 approval/input/failed/working                                       | 原生（行内徽章）            |
+| 统一“Needs you”收件箱 | `ThreadListFilters.tsx` 只有 environment/project 两个筛选；没有按 attention 过滤的列表                           | **缺**                      |
+| 设备态势面板          | 在线/版本/负载只在 Settings → Environments（`SettingsEnvironmentsRouteScreen` / `EnvironmentsMap`）              | **缺**（日常视角）          |
+| 目标设备可用性矩阵    | 选机器 chip 只显示连接状态；项目/Provider 是否就绪要进选择页看                                                   | **弱**                      |
+| 自建服务器推送        | `docs/user/mobile-notifications.md` 要求 T3 Connect                                                              | **缺**（Overmind 要做 FCM） |
+
+**代码结论**：T3 的 Level 0 已经覆盖“一个列表看所有环境 + 搜索 + 选机器 + 草稿 + 桌面通知”。Overmind 不需要重写这些；优先补的是设备面板、统一待办入口、Provider 可用性和自有推送。
+
 ## 2. “同时看到”的两个层次
 
 ### Level 0：T3 已有，先验证
@@ -170,8 +188,10 @@ Projects...
 **Go / No-Go（必须做）**
 
 - **A. T3 原生够用**：All environments + 项目合并 + 草稿选机器已经满足日常 → Overmind 只做薄层（品牌、连接、推送、设备徽章），**不重写 Fleet 列表**。
-- **B. 设备视角不够**：看不到哪台在线/忙、待办散落、发起选机器很隐蔽 → 做 Fleet Phase 1（设备卡片 + 收件箱 + 目标选择器）。
+- **B. 设备视角不够**：看不到哪台在线/忙、待办散落、发起选机器很隐蔽 → 加 **Devices 面板 + Needs-you 过滤**（复用现有线程数据），不做完整列表重写。
 - **C. 只需要多设备**：如果品牌/自主可控也不重要 → 直接用 T3，不维护 fork。这是完全合理的结论。
+
+代码审计后，**A 是默认路径**；B 只是两个增量视图，不是重写。
 
 先测，再决定；不要因为“想做 Overmind”而重写 T3 已经做好的部分。
 
