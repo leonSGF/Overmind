@@ -69,7 +69,7 @@ D:\MessiahDocs\tools\node-v26.13.1-win-x64\node.exe apps\server\src\bin.ts pair 
 
 已知限制：
 
-- 当前 server 跑在 SSH 会话里，SSH 断开/重启就停；尚未注册成 Windows 服务或计划任务。
+- server 已注册计划任务 `Overmind Server 9876`（登录时启动，wrapper `D:\MessiahDocs\start-overmind-2.ps1`）。
 - 纯 HTTP，仅限内网；防火墙只应对可信 LAN 开放。
 - 远端没有 iOS/移动端构建需求，Android/Web 直接连。
 
@@ -87,7 +87,7 @@ D:\MessiahDocs\tools\node-v26.13.1-win-x64\node.exe apps\server\src\bin.ts pair 
 
 ## 6. 停止与清理
 
-- 在启动终端 `Ctrl+C`，或结束对应 node 进程。
+- 停止计划任务：`Stop-ScheduledTask -TaskName 'Overmind Server 9876'`（或 `schtasks /End /TN "Overmind Server 9876"`）。
 - 重置数据：删除 `G:\MessiahDocs\overmind-lan-home` 或 `D:\MessiahDocs\overmind-lan-home-2`（会清空环境 ID、项目、线程、凭据）。
 - 手机端可在 Settings → Sharing & access 撤销 session。
 
@@ -95,5 +95,27 @@ D:\MessiahDocs\tools\node-v26.13.1-win-x64\node.exe apps\server\src\bin.ts pair 
 
 - 没有后台推送（T3 的推送依赖 T3 Connect）；手机端只能前台刷新。
 - 跨站（家里 ↔ 办公室）不可用；需要 M2b 隧道。
-- 纯 HTTP，不适合不可信网络。
+- 默认 HTTP 仅用于内网；正式使用请走 HTTPS（见 `03-https-design.md`）。
 - 本机防火墙若拦截，手机打不开页面；先确认同一 Wi-Fi、AP 隔离关闭、13773 入站允许。
+
+## 8. HTTPS 临时验证（Cloudflare quick tunnel）
+
+两台各跑一条 quick tunnel，手机/客户端用 HTTPS 地址，避免明文 token：
+
+| 主机     | 本地服务          | quick tunnel                         |
+| -------- | ----------------- | ------------------------------------ |
+| office-1 | `127.0.0.1:13773` | `https://<random>.trycloudflare.com` |
+| office-2 | `127.0.0.1:9876`  | `https://<random>.trycloudflare.com` |
+
+启动方式：
+
+```powershell
+cloudflared.exe tunnel --url http://127.0.0.1:13773 --no-autoupdate
+cloudflared.exe tunnel --url http://127.0.0.1:9876 --no-autoupdate
+```
+
+注意：
+
+- quick tunnel 每次重启 URL 变化，只用于验证；长期用命名隧道（见 `03-https-design.md`）。
+- 隧道进程目前跑在会话里；正式部署应注册成 Windows 服务/计划任务。
+- TLS 在 Cloudflare 边缘终止；数据经 Cloudflare。若要求数据不出 LAN，用 DNS-01 + Caddy。
