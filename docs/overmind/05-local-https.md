@@ -79,7 +79,7 @@ https://office1.ydsgf.top {
 }
 ```
 
-office2 改成 `office2.ydsgf.top` 和 `127.0.0.1:9876`。
+office2 改成 `office2.ydsgf.top` 和 `127.0.0.1:9876`。\n\n`office1` 的 Caddyfile 还包含统一入口 `office.ydsgf.top`（同样反代 `127.0.0.1:13773`，独立证书），用于固定书签/快捷方式。
 
 - 显式证书 + `auto_https off`，不做 ACME/80 重定向。
 - Caddy 自动处理 WebSocket、Host、`X-Forwarded-*`。
@@ -138,7 +138,7 @@ Let's Encrypt 证书 90 天有效。续期需要：
 
 建议后续加一个月度计划任务；当前证书到期前手动执行一次即可。
 
-## 8. 安全注意
+## 8. 固定入口与 origin\n\n- 环境目录存在浏览器的 IndexedDB（`t3code:connection-runtime` / `catalog` / `document`），按 **origin** 隔离。\n- `https://office.ydsgf.top/` 是新的 origin，首次使用需要在它下面把各环境 Add 一次；之后固定不变。\n- `https://office1.ydsgf.top/` 是另一个 origin，已有环境不会自动迁移到 `office`。\n- 桌面 `Overmind.url` 指向 `https://office.ydsgf.top/`。\n- 新设备仍然需要一次 enrollment；要实现“一个链接/二维码自动导入多台”，需要 Overmind 的 Fleet bundle / device-key enrollment 功能，T3 原生没有。\n\n## 9. 安全注意
 
 - `C:\certs\aliyun.key` / `.secret` 是 DNS 管理凭据，权限只给当前用户；不要提交、不要外发。
 - 阿里云 RAM 用户只开 DNS 权限；如果担心泄露，签发后可轮换 AccessKey。
