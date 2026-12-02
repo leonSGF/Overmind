@@ -1,6 +1,6 @@
 # HTTPS 访问设计（去明文）
 
-- 状态：临时 quick tunnel 验证中；命名隧道待部署
+- 状态：已采用方案 B（DNS-01 + Caddy）部署，见 `05-local-https.md`；quick tunnel 已停
 - 背景：T3 的 pairing token 在 URL fragment 里，HTTP 下局域网可被嗅探；需要 TLS。
 - 约束：办公机不能装 Tailscale；手机不装 VPN；先 LAN，后蜂窝。
 
