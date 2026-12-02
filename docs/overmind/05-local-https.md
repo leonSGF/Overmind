@@ -94,15 +94,24 @@ office2 改成 `office2.ydsgf.top` 和 `127.0.0.1:9876`。
 | office2 | `Overmind Server 9876`  | T3 `serve --host 127.0.0.1 --port 9876`  |
 | office2 | `Overmind Caddy 443`    | Caddy `:443`                             |
 
-全部是 **At logon / Interactive / Limited**，不存密码。wrapper：
+全部是 **At logon / Interactive / Limited**，不存密码。
+
+启动方式：任务动作是 `wscript.exe //B //Nologo <vbs>`，VBS 用 `WScript.Shell.Run ..., 0, True` 以隐藏窗口启动 PowerShell wrapper，因此不会出现前台 cmd/PowerShell 窗口。
 
 ```
 G:\MessiahDocs\start-overmind-1.ps1
 C:\caddy\start-caddy.ps1
 D:\MessiahDocs\start-overmind-2.ps1
+
+G:\MessiahDocs\run-server-hidden.vbs
+C:\caddy\run-caddy-hidden.vbs
+D:\MessiahDocs\run-server-hidden.vbs
 ```
 
-注意：Caddy wrapper 不能用 `$ErrorActionPreference='Stop'`，否则 Caddy 写 stderr 日志会被 PowerShell 当成终止错误。当前用 `'Continue'`。
+注意：
+
+- Caddy wrapper 不能用 `$ErrorActionPreference='Stop'`，否则 Caddy 写 stderr 日志会被 PowerShell 当成终止错误。当前用 `'Continue'`。
+- 不要用命令行模式批量杀进程（例如按 `*start-overmind*` 匹配），会把执行命令的 shell/agent runner 自己也匹配掉；按端口 owner 或已知 PID 停。
 
 ## 6. 验证命令
 
